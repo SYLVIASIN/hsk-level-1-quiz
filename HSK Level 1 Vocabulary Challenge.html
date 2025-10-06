@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSK Level 1 - Vocabulary Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Scholarly Neutrals -->
+    <!-- Application Structure Plan: A gamified quiz application with a structured learning path. The structure is updated to include: 1) A day-selection screen to choose a vocabulary set (Day 1-5, or a full challenge). 2) The main game screen, which presents questions from the selected set. 3) An immediate feedback system. 4) Scoring and progress tracking specific to the chosen set. 5) An end screen summarizing performance for that set with a dynamic title indicating which challenge was completed. This tiered structure promotes a methodical, day-by-day learning approach and enhances user feedback. -->
+    <!-- Visualization & Content Choices: 
+        - HSK Vocabulary Quiz -> Goal: Test Knowledge & Gamify Learning -> Presentation: Multiple-choice question UI -> Interaction: User selects a learning day, then answers questions for that set. Receives immediate feedback and a final score for the session. -> Justification: Dividing the content into daily, manageable chunks (30 words) reduces cognitive load and aligns with effective language learning strategies. The game format maintains engagement for each learning session. Method: HTML/CSS/JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .option-btn, .day-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .day-btn:hover, .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px D10px rgba(0,0,0,0.1);
+        }
+        .correct-answer {
+            background-color: #10b981 !important; /* emerald-500 */
+            color: white !important;
+            border-color: #059669 !important;
+        }
+        .incorrect-answer {
+            background-color: #ef4444 !important; /* red-500 */
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        .speak-btn {
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #64748b; /* slate-500 */
+            transition: color 0.2s;
+        }
+        .speak-btn:hover {
+            color: #0ea5e9; /* sky-500 */
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div id="app" class="container mx-auto p-4 max-w-2xl flex flex-col items-center justify-center min-h-screen">
+
+        <div id="start-screen" class="text-center w-full">
+            <h1 class="text-5xl font-bold text-slate-900">HSK Level 1</h1>
+            <h2 class="text-3xl font-semibold text-sky-600 mt-2">Vocabulary Challenge</h2>
+            <p class="text-slate-600 mt-6 max-w-md mx-auto">Please select your study plan:</p>
+            <div id="day-selection" class="mt-8 grid grid-cols-2 md:grid-cols-3 gap-4 max-w-lg mx-auto">
+                <button data-day="1" class="day-btn p-4 bg-white font-bold rounded-lg text-lg shadow-md border-2 border-transparent hover:border-sky-500">Day 1</button>
+                <button data-day="2" class="day-btn p-4 bg-white font-bold rounded-lg text-lg shadow-md border-2 border-transparent hover:border-sky-500">Day 2</button>
+                <button data-day="3" class="day-btn p-4 bg-white font-bold rounded-lg text-lg shadow-md border-2 border-transparent hover:border-sky-500">Day 3</button>
+                <button data-day="4" class="day-btn p-4 bg-white font-bold rounded-lg text-lg shadow-md border-2 border-transparent hover:border-sky-500">Day 4</button>
+                <button data-day="5" class="day-btn p-4 bg-white font-bold rounded-lg text-lg shadow-md border-2 border-transparent hover:border-sky-500">Day 5</button>
+                <button data-day="all" class="day-btn p-4 bg-slate-700 text-white font-bold rounded-lg text-lg shadow-md border-2 border-transparent hover:bg-slate-800">Final Review (150)</button>
+            </div>
+        </div>
+
+        <div id="game-screen" class="w-full hidden">
+             <header class="flex justify-between items-center mb-6">
+                <button id="back-to-menu-btn" class="text-sm font-semibold text-slate-600 hover:text-sky-500 transition-colors">
+                    &larr; Back to Menu
+                </button>
+                <div class="flex gap-4">
+                    <span class="text-lg font-bold text-slate-700">Score: <span id="score">0</span></span>
+                    <span class="text-lg font-bold text-slate-700">Progress: <span id="progress">1 / 30</span></span>
+                </div>
+            </header>
+
+            <main id="main-content" class="w-full bg-white p-8 rounded-2xl shadow-xl">
+                <div id="question-container" class="text-center">
+                    <p class="text-slate-500 mb-2">Please select the correct English translation for the character below:</p>
+                    <div class="flex items-center justify-center gap-4">
+                        <h2 id="question-hanzi" class="text-7xl font-bold text-slate-900"></h2>
+                        <button id="speak-question-btn" class="speak-btn" title="Pronounce">🔊</button>
+                    </div>
+                </div>
+
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                    <!-- Option buttons will be rendered here -->
+                </div>
+
+                <div id="feedback-container" class="mt-6 text-center h-8">
+                    <!-- Feedback will be shown here -->
+                </div>
+
+                <div class="mt-4 text-center">
+                    <button id="next-question-btn" class="px-8 py-3 bg-slate-700 text-white font-bold rounded-full text-lg hover:bg-slate-800 transition-colors shadow-md hidden">Next Question</button>
+                </div>
+            </main>
+        </div>
+
+        <div id="end-screen" class="text-center hidden">
+            <h1 id="end-screen-title" class="text-4xl font-bold text-slate-900">Challenge Complete!</h1>
+            <p class="text-2xl text-slate-600 mt-4">Your final score is:</p>
+            <p id="final-score" class="text-7xl font-bold text-sky-500 my-4">0</p>
+            <p id="end-summary" class="text-slate-500">You answered <span id="correct-answers"></span> out of 30 words correctly.</p>
+            <button id="play-again-btn" class="mt-8 px-8 py-3 bg-sky-500 text-white font-bold rounded-full text-lg hover:bg-sky-600 transition-all transform hover:scale-105 shadow-lg">Back to Main Menu</button>
+        </div>
+
+    </div>
+
+    <script>
+        const vocabulary = [
+            { "hanzi": "爱", "pinyin": "ài", "english": "love", "category": "动词" },
+            { "hanzi": "八", "pinyin": "bā", "english": "eight", "category": "数字" },
+            { "hanzi": "爸爸", "pinyin": "bàba", "english": "dad, father", "category": "人称" },
+            { "hanzi": "杯子", "pinyin": "bēizi", "english": "cup, glass", "category": "名词" },
+            { "hanzi": "北京", "pinyin": "Běijīng", "english": "Beijing", "category": "名词" },
+            { "hanzi": "本", "pinyin": "běn", "english": "measure word", "category": "量词" },
+            { "hanzi": "不客气", "pinyin": "bú kèqi", "english": "you're welcome", "category": "短语" },
+            { "hanzi": "不", "pinyin": "bù", "english": "not, no", "category": "副词" },
+            { "hanzi": "菜", "pinyin": "cài", "english": "dish, vegetable", "category": "名词" },
+            { "hanzi": "茶", "pinyin": "chá", "english": "tea", "category": "名词" },
+            { "hanzi": "吃", "pinyin": "chī", "english": "to eat", "category": "动词" },
+            { "hanzi": "出租车", "pinyin": "chūzūchē", "english": "taxi", "category": "名词" },
+            { "hanzi": "打电话", "pinyin": "dǎ diànhuà", "english": "make a phone call", "category": "动词" },
+            { "hanzi": "大", "pinyin": "dà", "english": "big, large", "category": "形容词" },
+            { "hanzi": "的", "pinyin": "de", "english": "possessive particle", "category": "助词" },
+            { "hanzi": "点", "pinyin": "diǎn", "english": "o'clock, dot", "category": "名词" },
+            { "hanzi": "电脑", "pinyin": "diànnǎo", "english": "computer", "category": "名词" },
+            { "hanzi": "电视", "pinyin": "diànshì", "english": "television", "category": "名词" },
+            { "hanzi": "电影", "pinyin": "diànyǐng", "english": "movie", "category": "名词" },
+            { "hanzi": "东西", "pinyin": "dōngxi", "english": "thing, stuff", "category": "名词" },
+            { "hanzi": "都", "pinyin": "dōu", "english": "all, both", "category": "副词" },
+            { "hanzi": "读", "pinyin": "dú", "english": "to read", "category": "动词" },
+            { "hanzi": "对不起", "pinyin": "duìbuqǐ", "english": "sorry", "category": "短语" },
+            { "hanzi": "多", "pinyin": "duō", "english": "many, much", "category": "形容词" },
+            { "hanzi": "多少", "pinyin": "duōshao", "english": "how many, much", "category": "代词" },
+            { "hanzi": "儿子", "pinyin": "érzi", "english": "son", "category": "人称" },
+            { "hanzi": "二", "pinyin": "èr", "english": "two", "category": "数字" },
+            { "hanzi": "饭店", "pinyin": "fàndiàn", "english": "restaurant, hotel", "category": "名词" },
+            { "hanzi": "飞机", "pinyin": "fēijī", "english": "airplane", "category": "名词" },
+            { "hanzi": "分钟", "pinyin": "fēnzhōng", "english": "minute", "category": "名词" },
+            { "hanzi": "高兴", "pinyin": "gāoxìng", "english": "happy, glad", "category": "形容词" },
+            { "hanzi": "个", "pinyin": "gè", "english": "general measure word", "category": "量词" },
+            { "hanzi": "工作", "pinyin": "gōngzuò", "english": "work, job", "category": "动词" },
+            { "hanzi": "狗", "pinyin": "gǒu", "english": "dog", "category": "名词" },
+            { "hanzi": "汉语", "pinyin": "Hànyǔ", "english": "Chinese language", "category": "名词" },
+            { "hanzi": "好", "pinyin": "hǎo", "english": "good, well", "category": "形容词" },
+            { "hanzi": "喝", "pinyin": "hē", "english": "to drink", "category": "动词" },
+            { "hanzi": "和", "pinyin": "hé", "english": "and, with", "category": "连词" },
+            { "hanzi": "很", "pinyin": "hěn", "english": "very", "category": "副词" },
+            { "hanzi": "后面", "pinyin": "hòumiàn", "english": "behind", "category": "名词" },
+            { "hanzi": "回", "pinyin": "huí", "english": "to return", "category": "动词" },
+            { "hanzi": "会", "pinyin": "huì", "english": "can, able to", "category": "动词" },
+            { "hanzi": "火车站", "pinyin": "huǒchēzhàn", "english": "train station", "category": "名词" },
+            { "hanzi": "几", "pinyin": "jǐ", "english": "how many, a few", "category": "代词" },
+            { "hanzi": "家", "pinyin": "jiā", "english": "family, home", "category": "名词" },
+            { "hanzi": "叫", "pinyin": "jiào", "english": "to be called", "category": "动词" },
+            { "hanzi": "今天", "pinyin": "jīntiān", "english": "today", "category": "名词" },
+            { "hanzi": "九", "pinyin": "jiǔ", "english": "nine", "category": "数字" },
+            { "hanzi": "开", "pinyin": "kāi", "english": "to open, to drive", "category": "动词" },
+            { "hanzi": "看", "pinyin": "kàn", "english": "to look, to watch", "category": "动词" },
+            { "hanzi": "看见", "pinyin": "kànjiàn", "english": "to see", "category": "动词" },
+            { "hanzi": "块", "pinyin": "kuài", "english": "measure word for money", "category": "量词" },
+            { "hanzi": "来", "pinyin": "lái", "english": "to come", "category": "动词" },
+            { "hanzi": "老师", "pinyin": "lǎoshī", "english": "teacher", "category": "人称" },
+            { "hanzi": "了", "pinyin": "le", "english": "particle", "category": "助词" },
+            { "hanzi": "冷", "pinyin": "lěng", "english": "cold", "category": "形容词" },
+            { "hanzi": "里", "pinyin": "lǐ", "english": "inside", "category": "名词" },
+            { "hanzi": "零", "pinyin": "líng", "english": "zero", "category": "数字" },
+            { "hanzi": "六", "pinyin": "liù", "english": "six", "category": "数字" },
+            { "hanzi": "妈妈", "pinyin": "māma", "english": "mom, mother", "category": "人称" },
+            { "hanzi": "吗", "pinyin": "ma", "english": "question particle", "category": "助词" },
+            { "hanzi": "买", "pinyin": "mǎi", "english": "to buy", "category": "动词" },
+            { "hanzi": "猫", "pinyin": "māo", "english": "cat", "category": "名词" },
+            { "hanzi": "没关系", "pinyin": "méi guānxi", "english": "no problem", "category": "短语" },
+            { "hanzi": "没有", "pinyin": "méiyǒu", "english": "to not have", "category": "动词" },
+            { "hanzi": "米饭", "pinyin": "mǐfàn", "english": "cooked rice", "category": "名词" },
+            { "hanzi": "名字", "pinyin": "míngzi", "english": "name", "category": "名词" },
+            { "hanzi": "明天", "pinyin": "míngtiān", "english": "tomorrow", "category": "名词" },
+            { "hanzi": "哪", "pinyin": "nǎ", "english": "which", "category": "代词" },
+            { "hanzi": "哪儿", "pinyin": "nǎr", "english": "where", "category": "代词" },
+            { "hanzi": "那", "pinyin": "nà", "english": "that", "category": "代词" },
+            { "hanzi": "呢", "pinyin": "ne", "english": "question particle", "category": "助词" },
+            { "hanzi": "能", "pinyin": "néng", "english": "can, be able to", "category": "动词" },
+            { "hanzi": "你", "pinyin": "nǐ", "english": "you", "category": "人称" },
+            { "hanzi": "年", "pinyin": "nián", "english": "year", "category": "名词" },
+            { "hanzi": "女儿", "pinyin": "nǚ'ér", "english": "daughter", "category": "人称" },
+            { "hanzi": "朋友", "pinyin": "péngyou", "english": "friend", "category": "人称" },
+            { "hanzi": "漂亮", "pinyin": "piàoliang", "english": "beautiful", "category": "形容词" },
+            { "hanzi": "苹果", "pinyin": "píngguǒ", "english": "apple", "category": "名词" },
+            { "hanzi": "七", "pinyin": "qī", "english": "seven", "category": "数字" },
+            { "hanzi": "前面", "pinyin": "qiánmiàn", "english": "in front of", "category": "名词" },
+            { "hanzi": "钱", "pinyin": "qián", "english": "money", "category": "名词" },
+            { "hanzi": "请", "pinyin": "qǐng", "english": "please", "category": "动词" },
+            { "hanzi": "去", "pinyin": "qù", "english": "to go", "category": "动词" },
+            { "hanzi": "热", "pinyin": "rè", "english": "hot", "category": "形容词" },
+            { "hanzi": "人", "pinyin": "rén", "english": "person, people", "category": "人称" },
+            { "hanzi": "认识", "pinyin": "rènshi", "english": "to know", "category": "动词" },
+            { "hanzi": "日", "pinyin": "rì", "english": "day, sun", "category": "名词" },
+            { "hanzi": "三", "pinyin": "sān", "english": "three", "category": "数字" },
+            { "hanzi": "商店", "pinyin": "shāngdiàn", "english": "store, shop", "category": "名词" },
+            { "hanzi": "上", "pinyin": "shàng", "english": "up, on", "category": "名词" },
+            { "hanzi": "上午", "pinyin": "shàngwǔ", "english": "morning", "category": "名词" },
+            { "hanzi": "少", "pinyin": "shǎo", "english": "few, little", "category": "形容词" },
+            { "hanzi": "谁", "pinyin": "shéi", "english": "who", "category": "代词" },
+            { "hanzi": "什么", "pinyin": "shénme", "english": "what", "category": "代词" },
+            { "hanzi": "十", "pinyin": "shí", "english": "ten", "category": "数字" },
+            { "hanzi": "时候", "pinyin": "shíhou", "english": "time, moment", "category": "名词" },
+            { "hanzi": "是", "pinyin": "shì", "english": "to be", "category": "动词" },
+            { "hanzi": "书", "pinyin": "shū", "english": "book", "category": "名词" },
+            { "hanzi": "水", "pinyin": "shuǐ", "english": "water", "category": "名词" },
+            { "hanzi": "水果", "pinyin": "shuǐguǒ", "english": "fruit", "category": "名词" },
+            { "hanzi": "睡觉", "pinyin": "shuìjiào", "english": "to sleep", "category": "动词" },
+            { "hanzi": "说", "pinyin": "shuō", "english": "to speak, to say", "category": "动词" },
+            { "hanzi": "四", "pinyin": "sì", "english": "four", "category": "数字" },
+            { "hanzi": "岁", "pinyin": "suì", "english": "year (of age)", "category": "量词" },
+            { "hanzi": "他", "pinyin": "tā", "english": "he, him", "category": "人称" },
+            { "hanzi": "她", "pinyin": "tā", "english": "she, her", "category": "人称" },
+            { "hanzi": "太", "pinyin": "tài", "english": "too, excessively", "category": "副词" },
+            { "hanzi": "天气", "pinyin": "tiānqì", "english": "weather", "category": "名词" },
+            { "hanzi": "听", "pinyin": "tīng", "english": "to listen", "category": "动词" },
+            { "hanzi": "同学", "pinyin": "tóngxué", "english": "classmate", "category": "人称" },
+            { "hanzi": "喂", "pinyin": "wèi", "english": "hello (on phone)", "category": "短语" },
+            { "hanzi": "我", "pinyin": "wǒ", "english": "I, me", "category": "人称" },
+            { "hanzi": "我们", "pinyin": "wǒmen", "english": "we, us", "category": "人称" },
+            { "hanzi": "五", "pinyin": "wǔ", "english": "five", "category": "数字" },
+            { "hanzi": "喜欢", "pinyin": "xǐhuan", "english": "to like", "category": "动词" },
+            { "hanzi": "下", "pinyin": "xià", "english": "down, below", "category": "名词" },
+            { "hanzi": "下午", "pinyin": "xiàwǔ", "english": "afternoon", "category": "名词" },
+            { "hanzi": "下雨", "pinyin": "xià yǔ", "english": "to rain", "category": "动词" },
+            { "hanzi": "先生", "pinyin": "xiānsheng", "english": "Mr., husband, sir", "category": "人称" },
+            { "hanzi": "现在", "pinyin": "xiànzài", "english": "now", "category": "名词" },
+            { "hanzi": "想", "pinyin": "xiǎng", "english": "to want, to think", "category": "动词" },
+            { "hanzi": "小", "pinyin": "xiǎo", "english": "small, little", "category": "形容词" },
+            { "hanzi": "小姐", "pinyin": "xiǎojiě", "english": "Miss, young lady", "category": "人称" },
+            { "hanzi": "些", "pinyin": "xiē", "english": "some, a few", "category": "量词" },
+            { "hanzi": "写", "pinyin": "xiě", "english": "to write", "category": "动词" },
+            { "hanzi": "谢谢", "pinyin": "xièxie", "english": "thank you", "category": "短语" },
+            { "hanzi": "星期", "pinyin": "xīngqī", "english": "week", "category": "名词" },
+            { "hanzi": "学生", "pinyin": "xuésheng", "english": "student", "category": "人称" },
+            { "hanzi": "学习", "pinyin": "xuéxí", "english": "to study, to learn", "category": "动词" },
+            { "hanzi": "学校", "pinyin": "xuéxiào", "english": "school", "category": "名词" },
+            { "hanzi": "一", "pinyin": "yī", "english": "one", "category": "数字" },
+            { "hanzi": "一点儿", "pinyin": "yìdiǎnr", "english": "a little bit", "category": "量词" },
+            { "hanzi": "衣服", "pinyin": "yīfu", "english": "clothes", "category": "名词" },
+            { "hanzi": "医生", "pinyin": "yīshēng", "english": "doctor", "category": "人称" },
+            { "hanzi": "医院", "pinyin": "yīyuàn", "english": "hospital", "category": "名词" },
+            { "hanzi": "椅子", "pinyin": "yǐzi", "english": "chair", "category": "名词" },
+            { "hanzi": "有", "pinyin": "yǒu", "english": "to have", "category": "动词" },
+            { "hanzi": "月", "pinyin": "yuè", "english": "month, moon", "category": "名词" },
+            { "hanzi": "再见", "pinyin": "zàijiàn", "english": "goodbye", "category": "短语" },
+            { "hanzi": "在", "pinyin": "zài", "english": "to be at, in, on", "category": "动词" },
+            { "hanzi": "怎么", "pinyin": "zěnme", "english": "how", "category": "代词" },
+            { "hanzi": "怎么样", "pinyin": "zěnmeyàng", "english": "how about it", "category": "代词" },
+            { "hanzi": "这", "pinyin": "zhè", "english": "this", "category": "代词" },
+            { "hanzi": "中国", "pinyin": "Zhōngguó", "english": "China", "category": "名词" },
+            { "hanzi": "中午", "pinyin": "zhōngwǔ", "english": "noon", "category": "名词" },
+            { "hanzi": "住", "pinyin": "zhù", "english": "to live, to stay", "category": "动词" },
+            { "hanzi": "桌子", "pinyin": "zhuōzi", "english": "table, desk", "category": "名词" },
+            { "hanzi": "字", "pinyin": "zì", "english": "character, word", "category": "名词" },
+            { "hanzi": "昨天", "pinyin": "zuótiān", "english": "yesterday", "category": "名词" }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const startScreen = document.getElementById('start-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const endScreen = document.getElementById('end-screen');
+            
+            const daySelectionContainer = document.getElementById('day-selection');
+            const playAgainBtn = document.getElementById('play-again-btn');
+            const backToMenuBtn = document.getElementById('back-to-menu-btn');
+            
+            const questionHanzi = document.getElementById('question-hanzi');
+            const speakQuestionBtn = document.getElementById('speak-question-btn');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('feedback-container');
+            const nextQuestionBtn = document.getElementById('next-question-btn');
+            
+            const scoreEl = document.getElementById('score');
+            const progressEl = document.getElementById('progress');
+            const finalScoreEl = document.getElementById('final-score');
+            const correctAnswersEl = document.getElementById('correct-answers');
+            const endSummaryEl = document.getElementById('end-summary');
+            const endScreenTitle = document.getElementById('end-screen-title');
+
+            let score = 0;
+            let currentQuestionIndex = 0;
+            let currentWordSet = [];
+            let answered = false;
+            let currentDaySelection = null;
+
+            function shuffleArray(array) {
+                return [...array].sort(() => Math.random() - 0.5);
+            }
+
+            function speak(text) {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 0.9;
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+            
+            function showScreen(screen) {
+                startScreen.classList.add('hidden');
+                gameScreen.classList.add('hidden');
+                endScreen.classList.add('hidden');
+                screen.classList.remove('hidden');
+            }
+
+            function startGame(day) {
+                currentDaySelection = day;
+                score = 0;
+                currentQuestionIndex = 0;
+                const wordsPerDay = 30;
+
+                if (day === 'all') {
+                    currentWordSet = shuffleArray(vocabulary);
+                } else {
+                    const dayIndex = parseInt(day) - 1;
+                    const startIndex = dayIndex * wordsPerDay;
+                    const endIndex = startIndex + wordsPerDay;
+                    currentWordSet = shuffleArray(vocabulary.slice(startIndex, endIndex));
+                }
+                
+                showScreen(gameScreen);
+                loadNextQuestion();
+            }
+
+            function loadNextQuestion() {
+                if (currentQuestionIndex >= currentWordSet.length) {
+                    endGame();
+                    return;
+                }
+                
+                answered = false;
+                feedbackContainer.innerHTML = '';
+                optionsContainer.innerHTML = '';
+                nextQuestionBtn.classList.add('hidden');
+                
+                scoreEl.textContent = score;
+                progressEl.textContent = `${currentQuestionIndex + 1} / ${currentWordSet.length}`;
+
+                const currentQuestion = currentWordSet[currentQuestionIndex];
+                questionHanzi.textContent = currentQuestion.hanzi;
+                
+                const correctAnswer = currentQuestion.english;
+                
+                let options = [correctAnswer];
+                const incorrectOptions = vocabulary.filter(v => v.english !== correctAnswer);
+                while (options.length < 4) {
+                    const randomWord = incorrectOptions[Math.floor(Math.random() * incorrectOptions.length)];
+                    if (!options.includes(randomWord.english)) {
+                        options.push(randomWord.english);
+                    }
+                }
+                
+                shuffleArray(options).forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.className = 'option-btn w-full p-4 bg-white border-2 border-slate-300 rounded-lg text-lg font-semibold text-slate-700 hover:border-sky-500';
+                    button.dataset.answer = option;
+                    button.addEventListener('click', checkAnswer);
+                    optionsContainer.appendChild(button);
+                });
+            }
+
+            function checkAnswer(e) {
+                if (answered) return;
+                answered = true;
+                
+                const selectedButton = e.target;
+                const selectedAnswer = selectedButton.dataset.answer;
+                const correctAnswer = currentWordSet[currentQuestionIndex].english;
+
+                const allOptionButtons = optionsContainer.querySelectorAll('.option-btn');
+                allOptionButtons.forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.dataset.answer === correctAnswer) {
+                        btn.classList.add('correct-answer');
+                    }
+                });
+
+                if (selectedAnswer === correctAnswer) {
+                    score += 10;
+                    scoreEl.textContent = score;
+                    feedbackContainer.innerHTML = `<span class="font-bold text-lg text-emerald-500">Correct! 🎉</span>`;
+                    speak(currentWordSet[currentQuestionIndex].hanzi);
+                } else {
+                    selectedButton.classList.add('incorrect-answer');
+                    feedbackContainer.innerHTML = `<span class="font-bold text-lg text-red-500">Incorrect! The correct answer is "${correctAnswer}"</span>`;
+                }
+
+                nextQuestionBtn.classList.remove('hidden');
+            }
+            
+            function endGame() {
+                showScreen(endScreen);
+                
+                if (currentDaySelection && currentDaySelection !== 'all') {
+                    endScreenTitle.textContent = `Day ${currentDaySelection} Challenge Complete!`;
+                } else {
+                    endScreenTitle.textContent = 'Final Review Complete!';
+                }
+
+                finalScoreEl.textContent = score;
+                const correctCount = score / 10;
+                correctAnswersEl.textContent = correctCount;
+                endSummaryEl.innerHTML = `You answered <span id="correct-answers">${correctCount}</span> out of ${currentWordSet.length} words correctly.`;
+            }
+
+            daySelectionContainer.addEventListener('click', (e) => {
+                if(e.target.matches('button')) {
+                    const day = e.target.dataset.day;
+                    startGame(day);
+                }
+            });
+            
+            playAgainBtn.addEventListener('click', () => showScreen(startScreen));
+            backToMenuBtn.addEventListener('click', () => showScreen(startScreen));
+            
+            nextQuestionBtn.addEventListener('click', () => {
+                currentQuestionIndex++;
+                loadNextQuestion();
+            });
+            
+            speakQuestionBtn.addEventListener('click', () => {
+                if(currentWordSet[currentQuestionIndex]) {
+                    speak(currentWordSet[currentQuestionIndex].hanzi);
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
+
